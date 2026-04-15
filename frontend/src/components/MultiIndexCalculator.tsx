@@ -30,6 +30,7 @@ export function MultiIndexCalculator() {
     numAzs: '1',
     workloadProfile: 'balanced',
     storagePerNodeGb: '',
+    rolloverPreference: 'auto' as 'auto' | 'time' | 'size',
   });
   const [instanceTypes, setInstanceTypes] = useState<Record<string, Record<string, InstanceTypeInfo[]>>>({});
   const [result, setResult] = useState<MultiIndexResponse | null>(null);
@@ -263,6 +264,17 @@ export function MultiIndexCalculator() {
                   placeholder={selectedHasFixedStorage ? '' : 'optional'}
                 />
               </div>
+              <div className="form-group">
+                <label>Rollover Preference</label>
+                <select
+                  value={cluster.rolloverPreference}
+                  onChange={(e) => updateCluster('rolloverPreference', e.target.value)}
+                >
+                  <option value="auto">Auto (best fit)</option>
+                  <option value="time">Prefer time-based</option>
+                  <option value="size">Prefer size-based</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -462,6 +474,9 @@ function MultiIndexResults({ result }: { result: MultiIndexResponse }) {
           {idx.rollover_strategy_suggestion && (
             <MiniRolloverSuggestion suggestion={idx.rollover_strategy_suggestion} />
           )}
+          {idx.alternate_rollover_suggestion && (
+            <MiniRolloverSuggestion suggestion={idx.alternate_rollover_suggestion} isAlternate />
+          )}
         </div>
       ))}
 
@@ -567,11 +582,11 @@ function MultiIndexResults({ result }: { result: MultiIndexResponse }) {
   );
 }
 
-function MiniRolloverSuggestion({ suggestion }: { suggestion: RolloverStrategySuggestion }) {
+function MiniRolloverSuggestion({ suggestion, isAlternate }: { suggestion: RolloverStrategySuggestion; isAlternate?: boolean }) {
   const strategyLabel = suggestion.strategy_type === 'size' ? 'Size-based' : 'Age-based';
   return (
-    <div className="mi-rollover-suggestion">
-      <div className="mi-rollover-header">Rollover Strategy</div>
+    <div className={`mi-rollover-suggestion ${isAlternate ? 'mi-rollover-alternate' : ''}`}>
+      <div className="mi-rollover-header">{isAlternate ? 'Alternate Rollover Strategy' : 'Rollover Strategy'}</div>
       <div className="mi-rollover-metrics">
         <div className="mi-metric">
           <span className="mi-metric-label">Strategy</span>

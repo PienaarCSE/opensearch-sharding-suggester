@@ -2096,3 +2096,27 @@ body {
   color: var(--gray-400);
   cursor: not-allowed;
 }
+
+/* Alternate rollover suggestion */
+.mi-rollover-alternate {
+  opacity: 0.75;
+  border-style: dashed;
+}
+
+.mi-rollover-alternate .mi-rollover-header {
+  color: var(--gray-500);
+  font-style: italic;
+}
+
+/* How to Use code blocks */
+.how-to-code-block {
+  display: block;
+  background: var(--gray-800);
+  color: var(--accent-400);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 0.78rem;
+  margin: 0.4rem 0;
+  overflow-x: auto;
+}

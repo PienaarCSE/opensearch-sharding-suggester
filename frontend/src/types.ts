@@ -96,6 +96,7 @@ export interface IndexRecommendation {
   explanation: string;
   warnings: string[];
   rollover_strategy_suggestion: RolloverStrategySuggestion | null;
+  alternate_rollover_suggestion: RolloverStrategySuggestion | null;
 }
 
 export interface ClusterSummary {

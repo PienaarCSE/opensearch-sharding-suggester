@@ -94,6 +94,7 @@ interface ClusterFormConfig {
   numAzs: string;
   workloadProfile: string;
   storagePerNodeGb: string;
+  rolloverPreference?: string;
 }
 
 export async function fetchMultiIndexRecommendation(
@@ -108,6 +109,7 @@ export async function fetchMultiIndexRecommendation(
       workload_profile: cluster.workloadProfile,
       ...(cluster.instanceType ? { instance_type: cluster.instanceType } : {}),
       ...(cluster.storagePerNodeGb ? { storage_per_node_gb: parseFloat(cluster.storagePerNodeGb) } : {}),
+      ...(cluster.rolloverPreference && cluster.rolloverPreference !== 'auto' ? { rollover_preference: cluster.rolloverPreference } : {}),
     },
     indices: indices.map((idx) => {
       const isRolling = idx.indexMode === 'rolling';

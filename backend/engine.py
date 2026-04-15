@@ -589,12 +589,24 @@ def calculate_multi_index_recommendation(
                             best_age_per_index = per_index
                             best_age_shard_size = shard_size
 
-            # Prefer age-based when shard size is within 10 GB of 30 GB target
-            # (20-40 GB range). Time-based is operationally simpler.
+            # Decide between age-based and size-based, respecting user preference
             age_close_enough = 20 <= best_age_shard_size <= 40
             no_size_candidate = best_size_score == float('inf')
+            no_age_candidate = best_age_score > 100  # outside 10-50 GB range
 
-            if age_close_enough or no_size_candidate or best_age_score <= best_size_score:
+            rollover_pref = cluster.rollover_preference  # "time", "size", or None (auto)
+
+            if rollover_pref == "time":
+                # User prefers time-based — use it unless completely unusable
+                use_age = not no_age_candidate or no_size_candidate
+            elif rollover_pref == "size":
+                # User prefers size-based — use it unless no candidate exists
+                use_age = no_size_candidate
+            else:
+                # Auto: prefer age-based when close enough
+                use_age = age_close_enough or no_size_candidate or best_age_score <= best_size_score
+
+            if use_age:
                 primary_shards = best_age_shards
                 best_days: float = best_age_days
                 best_per_index = best_age_per_index
@@ -613,7 +625,8 @@ def calculate_multi_index_recommendation(
             )
             idx_total_shards = primary_shards * (1 + replicas)
 
-            # Build rollover suggestion
+            # Build rollover suggestion and alternate
+            alternate_suggestion = None
             if best_strategy == "size":
                 rollover_suggestion = RolloverStrategySuggestion(
                     strategy_type="size",
@@ -627,6 +640,21 @@ def calculate_multi_index_recommendation(
                         f"with {primary_shards} primary shards at {round(best_shard_size, 1)} GB each."
                     ),
                 )
+                # Alternate: age-based
+                if best_age_score < 200:  # has a viable age candidate
+                    alt_days = max(1, round(best_age_days))
+                    alternate_suggestion = RolloverStrategySuggestion(
+                        strategy_type="age",
+                        threshold_value=float(alt_days),
+                        threshold_unit="days",
+                        resulting_primary_shards=best_age_shards,
+                        resulting_shard_size_gb=round(best_age_shard_size, 2),
+                        explanation=(
+                            f"Alternate: roll every {alt_days} day{'s' if alt_days != 1 else ''} "
+                            f"({round(best_age_per_index, 1)} GB per index) with {best_age_shards} primary shards "
+                            f"at {round(best_age_shard_size, 1)} GB each."
+                        ),
+                    )
             else:
                 days_int = max(1, round(best_days))
                 rollover_suggestion = RolloverStrategySuggestion(
@@ -641,6 +669,21 @@ def calculate_multi_index_recommendation(
                         f"at {round(best_shard_size, 1)} GB each."
                     ),
                 )
+                # Alternate: size-based
+                if best_size_score < float('inf'):
+                    alt_size_days = best_size_per_index / daily_ingest if daily_ingest > 0 else 0
+                    alternate_suggestion = RolloverStrategySuggestion(
+                        strategy_type="size",
+                        threshold_value=round(best_size_per_index, 1),
+                        threshold_unit="GB",
+                        resulting_primary_shards=best_size_shards,
+                        resulting_shard_size_gb=round(best_size_shard_size, 2),
+                        explanation=(
+                            f"Alternate: size-based rollover at {round(best_size_per_index, 1)} GB "
+                            f"(~{alt_size_days:.1f} day{'s' if alt_size_days != 1 else ''} at {daily_ingest:.1f} GB/day) "
+                            f"with {best_size_shards} primary shards at {round(best_size_shard_size, 1)} GB each."
+                        ),
+                    )
 
             warnings = generate_warnings(single_request, primary_shards, replicas, projected_shard_size)
             warnings = [w for w in warnings if "not evenly divisible by" not in w]
@@ -676,6 +719,7 @@ def calculate_multi_index_recommendation(
             warnings = [w for w in warnings if "not evenly divisible by" not in w]
 
             rollover_suggestion = None
+            alternate_suggestion = None
 
         # Build explanation
         is_even = primary_shards % cluster.num_data_nodes == 0
@@ -708,6 +752,7 @@ def calculate_multi_index_recommendation(
                 explanation=explanation,
                 warnings=warnings,
                 rollover_strategy_suggestion=rollover_suggestion,
+                alternate_rollover_suggestion=alternate_suggestion if idx_config.rollover_enabled else None,
             )
         )
 

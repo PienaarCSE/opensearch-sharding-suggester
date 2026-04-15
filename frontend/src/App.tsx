@@ -4,10 +4,11 @@ import { ResultsDisplay } from './components/ResultsDisplay';
 import { BestPractices } from './components/BestPractices';
 import { MultiIndexCalculator } from './components/MultiIndexCalculator';
 import { CatIndicesUpload } from './components/CatIndicesUpload';
+import { HowToUse } from './components/HowToUse';
 import { fetchRecommendation, APIError, type ParsedIndexPattern } from './api';
 import type { FormState, IndexMode, RecommendationResponse } from './types';
 
-type AppTab = 'calculator' | 'multi-index' | 'best-practices';
+type AppTab = 'calculator' | 'multi-index' | 'best-practices' | 'how-to-use';
 
 function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('calculator');
@@ -103,6 +104,12 @@ function App() {
         >
           Best Practices
         </button>
+        <button
+          className={`app-tab ${activeTab === 'how-to-use' ? 'app-tab-active' : ''}`}
+          onClick={() => setActiveTab('how-to-use')}
+        >
+          How to Use
+        </button>
       </div>
 
       {activeTab === 'calculator' && (
@@ -126,6 +133,8 @@ function App() {
       {activeTab === 'multi-index' && <MultiIndexCalculator />}
 
       {activeTab === 'best-practices' && <BestPractices />}
+
+      {activeTab === 'how-to-use' && <HowToUse />}
     </div>
   );
 }

@@ -135,6 +135,7 @@ class ClusterConfig(BaseModel):
     storage_per_node_gb: Optional[float] = Field(None, gt=0)
     num_azs: int = Field(default=1, ge=1, le=3)
     workload_profile: Literal["read-heavy", "write-heavy", "balanced"] = "balanced"
+    rollover_preference: Optional[Literal["time", "size"]] = None
 
     @model_validator(mode="after")
     def validate_instance_type(self) -> "ClusterConfig":
@@ -169,6 +170,7 @@ class IndexRecommendation(BaseModel):
     explanation: str
     warnings: list[str]
     rollover_strategy_suggestion: Optional[RolloverStrategySuggestion] = None
+    alternate_rollover_suggestion: Optional[RolloverStrategySuggestion] = None
 
 
 class ClusterSummary(BaseModel):
